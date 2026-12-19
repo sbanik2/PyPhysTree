@@ -24,11 +24,11 @@ UB = np.array([99.0, 99.0, 200.0, 200.0], dtype=float)  # Upper bounds
 
 # Optimization Hyperparameters for MCTS
 NTREES = 20          # Number of global search trees
-ALPHA = 0.08         # Exponent for adaptive window scaling in local search
-DROP_FACTOR = 0.98   # Aggressive decay factor for non-improving steps
+ALPHA = 0.1          # Exponent for adaptive window scaling in local search
+DROP_FACTOR = 0.9    # Aggressive decay factor for non-improving steps
 A_MIN, A_MAX = 0.008, 0.08 # Range for depth-scaling parameter 'a'
-EXPLORE_CONSTANT_MIN = 5e-1 # Minimum UCB constant for exploitation
-TOP_K = 4            # Number of best global trees to promote to local search
+EXPLORE_CONSTANT_MIN = 0.1 # Minimum UCB constant for exploitation
+TOP_K = 5            # Number of best global trees to promote to local search
 
 # -------------------- Objective Function --------------------
 

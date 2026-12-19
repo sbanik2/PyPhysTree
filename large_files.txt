@@ -1,0 +1,4 @@
+examples/05_Experimental_surrogate/rediscovery_results.jsonl
+examples/05_Experimental_surrogate/analysis_cache.joblib
+examples/04_Continuum_Design/Pressure_vessel/trial_results.json
+examples/04_Continuum_Design/Welded_joint/trial_results.json

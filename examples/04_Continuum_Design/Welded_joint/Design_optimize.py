@@ -17,11 +17,11 @@ DIM = 4
 LB = np.array([0.1, 0.1, 0.1, 0.1])
 UB = np.array([2.0, 10.0, 10.0, 2.0])
 NTREES = 20
-ALPHA = 0.5
-DROP_FACTOR = 0.7
+ALPHA = 0.1
+DROP_FACTOR = 0.9
 A_MIN, A_MAX = 0.008, 0.08
-EXPLORE_CONSTANT_MIN = 2e-1
-TOP_K = 4
+EXPLORE_CONSTANT_MIN = 0.1
+TOP_K = 5
 
 # -------------------- Objective Function --------------------
 

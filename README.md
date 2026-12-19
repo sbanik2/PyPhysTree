@@ -14,6 +14,46 @@ This repository implements the method described in *"Physics-Informed Tree Searc
 2. **Directional learning**: an optional logistic-surrogate sampler that learns promising step directions and step lengths from node-local and tree-wide rollout histories (`sampling_mode="logistic"`).
 3. **Hierarchical search**: a population of global trees with depth-dependent window scaling, followed by repeated local refinement batches with an adaptive search window.
 
+Two sampling modes are available:
+
+| Mode | Paper name | Description |
+| :--- | :--- | :--- |
+| `sampling_mode="hypersphere"` | MCTS-H | Uniform random steps inside a hypersphere around the node |
+| `sampling_mode="logistic"` | MCTS-L | Steps proposed by learned logistic surrogates (below), with hypersphere steps as fallback |
+
+### Logistic surrogate sampler (MCTS-L)
+
+The logistic sampler combines two surrogates, each made of two logistic regressions: one predicting the probability of improvement from the step **direction** (sign pattern of the displacement), and one from the step **length** (expanded in Gaussian radial basis functions, RBFs).
+
+| Surrogate | Learns from | Step-length features |
+| :--- | :--- | :--- |
+| **Local** | the rollout history of the current node | `n_rbf` = 50 RBFs on the step length normalized by the current search radius (width set by `rbf_relative` = 1.5) |
+| **Global** | a rolling window of the last `global_window` = 100 outcomes pooled across all nodes of the tree | 10 RBFs on the unnormalized step length in reduced coordinates |
+
+For each proposal at an initialized node, the global surrogate is chosen with probability `global_mix` = 0.5; otherwise the local surrogate is chosen with probability `p_logistic` = 0.5, and a hypersphere step is used in the remaining cases. The nominal proposal probabilities are therefore 0.5 (global), 0.25 (local) and 0.25 (hypersphere). The first `n_boot` = 6 trials of each node use fixed heuristic directions to bootstrap the local history. Histories are kept per tree and are not carried between hierarchical batches.
+
+All results in the paper use the following logistic settings. **Pass them explicitly** through `logistic_kwargs`, as the library defaults differ:
+
+```python
+PAPER_LOGISTIC = {
+    "n_rbf": 50,
+    "rbf_width": 1.0,
+    "rbf_relative": 1.5,
+    "retrain_after": 5,
+    "n_boot": 6,
+    "p_logistic": 0.5,
+    "p_reverse": 0.05,
+    "grid": 2001,
+    "global_mix": 0.5,
+    "global_model": "repo",
+    "global_window": 100,
+    "global_retrain": 5,
+    "unit_steps": False,
+    "adapt_mix": False,
+    "window": 0,
+}
+```
+
 ---
 
 ## Installation
@@ -82,12 +122,13 @@ min_score, best_params = run_optimisation_mcts(
     top_k=2,                     # trees kept for local refinement
     n_total_evals=1000,          # evaluation budget
     sampling_mode="logistic",    # "logistic" (MCTS-L) or "hypersphere" (MCTS-H)
+    logistic_kwargs=PAPER_LOGISTIC,  # paper settings, defined above
 )
 
 print(f"Best score: {min_score}")
 ```
 
-See `lgtree/lgtree.py` for the full list of settings (window scaling `a_min`, `a_max`, `b0`; local-window update `alpha`, `aggressive_drop_factor`; exploration constant; logistic sampler options via `logistic_kwargs`).
+See `lgtree/lgtree.py` for the full list of settings (window scaling `a_min`, `a_max`, `b0`; local-window update `alpha`, `aggressive_drop_factor`; exploration constant) and `lgtree/utils.py` for the sampler. With `sampling_mode="hypersphere"`, `logistic_kwargs` is ignored.
 
 ---
 
