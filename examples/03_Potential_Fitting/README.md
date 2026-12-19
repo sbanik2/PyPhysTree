@@ -1,64 +1,53 @@
-# Interatomic Potential Fitting (Force Field Design)
+# 03 — Interatomic potential fitting (Al Tersoff)
 
-This repository contains a demonstration version of **Interatomic Potential Fitting** using a **Physics-Informed Monte Carlo Tree Search (MCTS)** optimizer. The workflow automates the design of empirical force fields (e.g., Tersoff) by matching Density Functional Theory (DFT) data.
+Example for the **PyPhysTree** `lgtree` package, using the same three-stage workflow as the supplied `demo.zip`. The physical fitting objective and original global search parameters are retained. A necessary correction prevents test-set leakage during model selection.
 
+## Directory
 
------
+```text
+03_Potential_Fitting/
+├── settings.yaml          # bounds, algorithm settings, file names, split seed
+├── prepare_data.py        # deterministic train/validation split
+├── fit.py                 # tree search on the fit subset, appends dumpfile.dat
+├── phys_utils.py          # ASE/LAMMPS Tersoff energy/force evaluator
+├── 2_filter.py            # selects candidates using validation.xyz ONLY
+├── 3_simplex.py           # final Nelder–Mead refinement on fit subset
+├── Analysis.ipynb         # final train/test parity and errors
+├── FindBestEng.py         # optional convergence trace
+├── train.xyz              # original provided training dataset
+└── test.xyz               # original provided held-out test dataset
+```
 
-## Codebase Overview
+`train_fit.xyz` and `validation.xyz`, parameter text files, Tersoff files, dump files, and logs are generated when running. No old fitted parameters or generated plots are bundled.
 
-  * **`settings.yaml`**: The central configuration file. It controls **physical bounds**, **file paths**, **MCTS hyperparameters** (e.g., tree count, subsampling size), and the **selection strategy** (Energy vs. Force vs. Balanced).
-  * **`phys_utils.py`**: Acts as the interface between the search algorithm and the physics engine (**LAMMPS**). It creates potential files dynamically, handles atomic data evaluation, and calculates error metrics (MSE/MAE).
-  * **`fit.py`**: The **Step 1 (Global Search)** driver. It performs MCTS optimization using histogram-based subsampling to explore the high-dimensional parameter space efficiently.
-  * **`2_filter.py`**: The **Step 2 (Validation)** script. It parses the global search logs, re-evaluates top candidates on the **test dataset**, and selects the best parameters based on a multi-objective strategy (Energy, Force, or Balanced).
-  * **`3_simplex.py`**: The **Step 3 (Local Refinement)** driver. It takes the best candidate from the filtering stage and performs a **Nelder-Mead Simplex** optimization to fine-tune the parameters.
-  * **`Analysis.ipynb`**: An interactive notebook used to visualize **parity plots** (DFT vs. Predicted), calculate final **RMSE/MAE metrics**, and analyze the performance of the developed potential.
+## Requirements
 
------
+Install PyPhysTree from the repository (e.g., `pip install -e .` from its root), and have `numpy`, `scipy`, `PyYAML`, `ase`, `scikit-learn`, `pyDOE` and a **LAMMPS Python installation with the Tersoff pair style**. ASE `LAMMPSlib` requires a functioning `lammps` Python module; installing only the `lammps` executable is not sufficient. Depending on your HPC environment, LAMMPS may need to be supplied using a module or conda environment.
 
-## Usage
+Execute these commands **serially from this directory** (the evaluator writes a shared `generated.tersoff` file and is not safe for independent concurrent fitting processes in one working directory):
 
-The optimization is designed as a sequential pipeline. Ensure **LAMMPS** is installed and accessible via the ASE interface.
+```bash
+python prepare_data.py
+python fit.py
+python 2_filter.py
+python 3_simplex.py
+jupyter notebook Analysis.ipynb
+```
 
-1.  **Configure Parameters:**
-    Edit `settings.yaml` to define your element, parameter bounds, and dataset paths.
+Optional: `python FindBestEng.py` to generate `plot.mcts` from the simplex dump.
 
-2.  **Step 1: Global Search (MCTS)**
-    Run the tree search to explore the landscape and generate a pool of candidates.
+## Scientific and reproducibility details
 
-    ```bash
-    python fit.py
-    ```
+- Parameter order: `gamma, lambda3, c, d, h, n, beta, lambda2, B, R, D, lambda1, A` (13 parameters). The Tersoff integer `m=1` remains fixed.
+- The original search uses 20 trees, top 10 local candidates, `alpha=0.08`, drop factor `0.9`, nominal 20,000 search-level evaluations, and 800 energy-stratified structures per objective call. Objective is `(1000*MSE_energy + MSE_force)*10`.
+- The **revised unified logistic sampler** is now selected explicitly: `global_mix=0.5`, 50 node RBFs, six bootstrap proposals, and all other sampler values listed in `settings.yaml`. These differ from the original demo's `rbf_count=10, history_window=100`, which belonged to the old logistic sampler. Results from this fresh test will not necessarily match those earlier data.
+- Original `train.xyz` is deterministically split 80% fit / 20% validation using seed 2026. The first stage and simplex only use `train_fit.xyz`; the shortlist selection in `2_filter.py` uses `validation.xyz`. `test.xyz` is used **only** in `Analysis.ipynb` for final evaluation. This corrects the test-set selection leakage in the supplied demo.
+- `fit.py` seeds NumPy and Python's `random` module to 2026. Numerical determinism is not guaranteed by this alone if underlying LAMMPS, BLAS, or threading behavior differs.
+- The simplex variation bounds now handle the negative parameter `h` correctly. All other physical bounds and the supplied objective weights remain unchanged.
+- `mcts.eval_cutoff` is an MCTS search-level budget. Actual raw LAMMPS energy/force calculations can greatly exceed that count due to 800-structure subsampling and per-node evaluation.
 
-3.  **Step 2: Filter & Select**
-    Sort the MCTS results, validate on the test set, and extract the best starting point.
+## Important limitations
 
-    ```bash
-    python 2_filter.py
-    ```
+The original code creates a new LAMMPS calculator for candidate parameters and writes a shared `generated.tersoff` file. This example preserves that mechanism; **do not run multiple fitting jobs simultaneously in this directory**. A full numerical LAMMPS test has not been completed in the packaging environment. The pipeline is intended as a fresh reproducible trial, not a claim of reproducing the manuscript's previously reported Al force-field accuracy.
 
-4.  **Step 3: Local Refinement (Simplex)**
-    Refine the selected candidate to reach the local optimum.
-
-    ```bash
-    python 3_simplex.py
-    ```
-
-5.  **Step 4: Analysis**
-    Open `Analysis.ipynb` to view the final energy and force parity plots.
-
------
-
-## Demonstration
-
-This workflow demonstrates the fitting of a **13-parameter Tersoff potential** for **Aluminum (Al)**. It utilizes a **histogram-subsampling** technique to handle large training datasets efficiently during the global search phase, followed by full-dataset validation during the refinement phase.
-
-
-
-#### Results for the original application demonstrated in this article can also be downloaded from the Zenodo repository [link].
-
-
-
-
-
-###
+The current optimizer writes intermediate files (`mcts.log`, dump files, parameters, `generated.tersoff`). For repeat runs, archive the outputs first; `fit.py` overwrites `dumpfile.dat` and `3_simplex.py` overwrites `dumpfile_simplex.dat`.

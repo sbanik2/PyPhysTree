@@ -1,0 +1,10 @@
+__pycache__/
+.ipynb_checkpoints/
+train_fit.xyz
+validation.xyz
+*.log
+dumpfile*.dat
+generated.tersoff
+plot.mcts
+params_best_*.txt
+final_params_*.txt

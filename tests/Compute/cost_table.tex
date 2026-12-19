@@ -1,0 +1,18 @@
+% Automatically generated from measured cost_results.jsonl by cost_analysis.ipynb
+% Requires \usepackage{booktabs}
+\begin{table}[htbp]
+\centering
+\small
+\begin{tabular}{r l r r r r r r r}
+\toprule
+$d$ & Sampler & Wall (s) & Overhead (ms/eval.) & Fit (\%) & 1 ms (\%) & 1 s (\%) & 1 min (\%) & 1 h (\%) \\
+\midrule
+30 & Logistic & 4.783 & 1.194 & 55 & 54.4 & 0.119 & 0.00199 & 3.32e-05 \\
+30 & Hypersphere & 0.167 & 0.04047 & 0 & 3.89 & 0.00405 & 6.75e-05 & 1.12e-06 \\
+100 & Logistic & 6.906 & 1.725 & 55.4 & 63.3 & 0.172 & 0.00287 & 4.79e-05 \\
+100 & Hypersphere & 0.2013 & 0.0491 & 0 & 4.68 & 0.00491 & 8.18e-05 & 1.36e-06 \\
+\bottomrule
+\end{tabular}
+\caption{Measured c-MCTS computational cost on F1, plus estimated optimizer overhead as a percentage of total run time under hypothetical per-evaluation costs of 1 ms, 1 s, 1 min, and 1 h. Fit share denotes surrogate-fitting time divided by observed wall time.}
+\label{tab:cmcts_cost_scenarios}
+\end{table}

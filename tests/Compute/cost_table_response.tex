@@ -1,0 +1,18 @@
+% Automatically generated from measured cost_results.jsonl by cost_analysis.ipynb
+% Requires \usepackage{booktabs}
+\begin{table}[htbp]
+\centering
+\small
+\begin{tabular}{r l r r r r r r c}
+\toprule
+$d$ & Sampler & Wall (s) & Overhead (ms/eval.) & Fit calls & Fit (\%) & Peak RSS (MiB) & Extra RSS (MiB) & Hits \\
+\midrule
+30 & Logistic & 4.783 & 1.194 & 3388 & 55 & 118.4 & 4.4 & 2/5 \\
+30 & Hypersphere & 0.167 & 0.04047 & 0 & 0 & 123.2 & 0.4 & 0/5 \\
+100 & Logistic & 6.906 & 1.725 & 3482 & 55.4 & 123.6 & 2.8 & 5/5 \\
+100 & Hypersphere & 0.2013 & 0.0491 & 0 & 0 & 120.8 & 1.2 & 0/5 \\
+\bottomrule
+\end{tabular}
+\caption{Measured computational resource profile of logistic and hypersphere c-MCTS on F1 with 5 independent runs per setting and 4000 objective evaluations per run. Wall time, optimizer overhead, fit calls, fit share, and memory usage are means over runs. Target hits reports the number of runs reaching the recorded error criterion. Peak and additional RSS are whole-process memory measurements.}
+\label{tab:cmcts_cost_response}
+\end{table}

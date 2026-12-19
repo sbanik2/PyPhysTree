@@ -205,3 +205,16 @@ cython_debug/
 marimo/_static/
 marimo/_lsp/
 __marimo__/
+__pycache__/
+*.py[co]
+.ipynb_checkpoints/
+.pytest_cache/
+.mypy_cache/
+*.egg-info/
+.DS_Store
+examples/05_Experimental_surrogate/rediscovery_results.jsonl
+examples/05_Experimental_surrogate/analysis_cache.joblib
+examples/04_Continuum_Design/Pressure_vessel/trial_results.json
+examples/05_Experimental_surrogate/rediscovery_results.jsonl
+examples/05_Experimental_surrogate/analysis_cache.joblib
+examples/04_Continuum_Design/Pressure_vessel/trial_results.json

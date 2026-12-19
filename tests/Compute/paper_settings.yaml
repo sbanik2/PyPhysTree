@@ -1,0 +1,44 @@
+# Self-contained computational-cost profiling only: F1 Sphere.
+# Based on F1 rows of the prior table_params.tex and reviewer response protocol.
+experiment:
+  function: F1
+  dimensions: [30, 100]
+  methods: [cMCTS, cMCTS_hypersphere]
+  seeds: 5
+  budget: 4000
+  target_error: 1.0e-6
+  output: cost_results.jsonl
+  jobs: 1  # 1 reproduces sequential fresh-process timing protocol; CLI --jobs overrides
+problem:
+  lower_bound: -100.0
+  upper_bound: 100.0
+  global_minimum: 0.0
+mcts:
+  cMCTS:
+    ntrees: 20
+    top_k: 1
+    alpha: 0.5
+    drop_factor: 0.95
+    explore_constant_min: 0.1
+  cMCTS_hypersphere:
+    ntrees: 20
+    top_k: 1
+    alpha: 0.5
+    drop_factor: 0.95
+    explore_constant_min: 0.1
+logistic:
+  n_rbf: 50
+  rbf_width: 1.0
+  rbf_relative: 1.5
+  retrain_after: 5
+  n_boot: 6
+  p_logistic: 0.5
+  p_reverse: 0.05
+  grid: 2001
+  global_mix: 0.5
+  global_model: repo
+  global_window: 100
+  global_retrain: 5
+  unit_steps: false
+  adaptive_mix: false
+  window: 0

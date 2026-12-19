@@ -1,0 +1,71 @@
+{
+  "source_url": "https://open.bu.edu/items/871d47cb-a12c-4ebb-8623-92df97353ea9",
+  "dataset_sha256": "85cab818baee37ea99f3403c84e3a92e50406c70a78d5b78b041d7f77188e1c2",
+  "n_valid_before_material_filter": 13250,
+  "blind_holdout_unique_geometries": 611,
+  "blind_holdout_records": 651,
+  "blind_holdout_file": "heldout_top5.csv",
+  "blind_holdout_rule": "top 5% unique geometries ranked by mean experimental efficiency across available filament measurements; all records of those geometries removed before splitting",
+  "n_total": 12599,
+  "n_train": 8741,
+  "n_validation": 1936,
+  "n_test": 1922,
+  "n_unique_geometries": 11603,
+  "geometry_features": [
+    "TargetHeight",
+    "WallThickness",
+    "AveragePerimeter",
+    "x1",
+    "x2",
+    "x3",
+    "x4",
+    "x5",
+    "x6",
+    "x7",
+    "x8"
+  ],
+  "material_features": [
+    "Modulus",
+    "PlateauStrength"
+  ],
+  "feature_order": [
+    "TargetHeight",
+    "WallThickness",
+    "AveragePerimeter",
+    "x1",
+    "x2",
+    "x3",
+    "x4",
+    "x5",
+    "x6",
+    "x7",
+    "x8",
+    "Modulus",
+    "PlateauStrength"
+  ],
+  "target": "CriticalEfficiency",
+  "model": {
+    "model": "RandomForest",
+    "max_depth": 18,
+    "min_samples_leaf": 1,
+    "n_estimators": 300,
+    "max_features": 0.7522183455193838
+  },
+  "cv_mae": 0.03554725450235142,
+  "validation_mae": 0.03263086901826329,
+  "test": {
+    "mae": 0.03297512339144516,
+    "rmse": 0.0495819615018241,
+    "r2": 0.9103335792116914
+  },
+  "test_median_baseline_mae": 0.1381901330848075,
+  "test_improvement_fraction": 0.7613785973329349,
+  "meets_quality_gate": true,
+  "n_training_unique_geometries": 9862,
+  "material_filter": {
+    "column": null,
+    "value": null
+  },
+  "default_optimization_filament_id": "89",
+  "note": "11 geometry variables following Snapp et al. (2024); extra material descriptors are fixed during geometry optimization. Surrogate predictions are not experimental confirmation of new designs."
+}

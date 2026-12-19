@@ -299,108 +299,309 @@ class DirectionalLogisticSurrogate:
 
 
 # ============================================================
-# Unified Perturbate wrapper 
+# 4. Unified Perturbate: hypersphere and logistic sampling
 # ============================================================
+# The original directional logistic surrogate above is retained for the
+# optional legacy mode and the paper's tree-wide "repo" mixture.
+# There is one Perturbate class; the revised node-local model and mixed
+# tree-wide proposals use its internal state and shared interface.
+
+class _NodeLogisticState:
+    def __init__(self):
+        self.D, self.Y, self.n = [], [], 0
+        self.x = self.parent_x = self.parent_sign = None
+        self.dir = self.dist = None
+        self.trained = False
+        self.since = 0
+        self.g = self.cdf = None
+        self.arm = None
+        self.rmax = 1.0
+
 
 class Perturbate:
-    """
-    Unified perturbation helper handling both hypersphere and logistic modes.
+    """Unified hypersphere and revised logistic sampler with the original public API.
+
+    Logistic mode defaults to the revised paper implementation. The previous
+    pooled-logistic behavior remains available with sampler_version="legacy".
+    No changes to MCTS.py or lgtree.py are needed: both already forward the
+    node context and ``logistic_kwargs`` to this class.
+
+    New sampler configuration uses the names in the benchmark runners:
+    n_rbf, rbf_width, rbf_relative, retrain_after, n_boot, p_logistic,
+    p_reverse, grid, global_mix, global_model, global_window, global_retrain,
+    unit_steps, adapt_mix (also adaptive_mix), and window. These are also accepted directly
+    via the existing **logistic_kwargs interface.
     """
 
-    def __init__(
-        self,
-        lb,
-        ub,
-        sampling_mode: str = "hypersphere",
-        a: float = 4e-2,
-        b: float = 0.5,
-        rng: Optional[np.random.Generator] = None,
-        **logistic_kwargs: Any,
-    ) -> None:
+    def __init__(self, lb, ub, sampling_mode="hypersphere", a=4e-2,
+                 b=0.5, rng=None, **logistic_kwargs):
         self.lb = np.asarray(lb, dtype=float)
         self.ub = np.asarray(ub, dtype=float)
         if self.lb.shape != self.ub.shape:
             raise ValueError("lb and ub must have the same shape in Perturbate.")
         self.dim = int(len(self.ub))
-
         self.mode = sampling_mode.lower().strip()
         if self.mode not in ("hypersphere", "logistic"):
             raise ValueError(f"Unknown sampling_mode: {sampling_mode}")
-
         self.a = float(a)
         self.b = float(b)
         self.rng = rng or np.random.default_rng()
-
-        # Initialize Logistic Surrogate if mode is active
         self.surrogate = None
-        if self.mode == "logistic":
+        if self.mode == "logistic" and logistic_kwargs.get("sampler_version", "paper") == "legacy":
             self.surrogate = DirectionalLogisticSurrogate(
                 dim=self.dim,
                 rbf_count=logistic_kwargs.get("rbf_count", 10),
-                history_window=logistic_kwargs.get("history_window", 100)
+                history_window=logistic_kwargs.get("history_window", 100),
             )
+        self.sampler_version = logistic_kwargs.get("sampler_version", "paper")
+        if self.sampler_version not in ("paper", "legacy"):
+            raise ValueError("sampler_version must be 'paper' or 'legacy'")
+        if self.mode != "logistic" or self.sampler_version == "legacy":
+            return
+        from collections import deque
+        self.n_rbf = int(logistic_kwargs.get("n_rbf", 50))
+        self.rbf_width = float(logistic_kwargs.get("rbf_width", 1.0))
+        self.rbf_relative = float(logistic_kwargs.get("rbf_relative", 1.5))
+        self.retrain_after = int(logistic_kwargs.get("retrain_after", 5))
+        self.n_boot = int(logistic_kwargs.get("n_boot", 6))
+        self.p_logistic = float(logistic_kwargs.get("p_logistic", 0.5))
+        self.p_reverse = float(logistic_kwargs.get("p_reverse", 0.05))
+        self.grid = int(logistic_kwargs.get("grid", 2001))
+        self.global_mix = float(logistic_kwargs.get("global_mix", 0.0))
+        self.global_model = logistic_kwargs.get("global_model", "d")
+        self.global_window = int(logistic_kwargs.get("global_window", 100))
+        self.global_retrain = int(logistic_kwargs.get("global_retrain", 5))
+        self.unit_steps = bool(logistic_kwargs.get("unit_steps", False))
+        self.adaptive_mix = bool(logistic_kwargs.get("adapt_mix", logistic_kwargs.get("adaptive_mix", False)))
+        self.window = int(logistic_kwargs.get("window", 0))
+        if self.n_rbf < 2 or self.grid < 2 or self.global_window < 1:
+            raise ValueError("n_rbf and grid must be >=2; global_window >=1")
+        if self.global_model not in ("d", "repo"):
+            raise ValueError("global_model must be 'd' or 'repo'")
+        self.nodes = {}
+        self.cnt = {"log": [0, 0], "hyp": [0, 0]}
+        self.win = deque(maxlen=self.global_window)
+        self.gm = None
+        self.gsince = 0
+        self.repo = (DirectionalLogisticSurrogate(
+            dim=self.dim, rbf_count=10, history_window=self.global_window)
+            if self.global_mix > 0 and self.global_model == "repo" else None)
 
-    # ------------- coordinate helpers -------------
-
-    def _to_reduced(self, x: np.ndarray) -> np.ndarray:
+    def _to_reduced(self, x):
         x = np.asarray(x, dtype=float)
-        denom = (self.ub - self.lb)
+        denom = self.ub - self.lb
         denom = np.where(denom == 0.0, 1e-12, denom)
         return (x - self.lb) / denom
 
-    def _from_reduced(self, x_r: np.ndarray) -> np.ndarray:
+    def _from_reduced(self, x_r):
         x_r = np.asarray(x_r, dtype=float)
         return x_r * (self.ub - self.lb) + self.lb
 
-    # ------------- public API -------------
-
-    def generate_new_parameter(
-        self,
-        parameter: np.ndarray,
-        depth: int,
-        node_id: Optional[int] = None,
-        parent_id: Optional[int] = None,
-    ) -> np.ndarray:
-        """
-        Propose a new parameter vector.
-        """
-        x_center = np.asarray(parameter, dtype=float)
-        x_center_r = self._to_reduced(x_center)
-        
-        # Calculate max radius based on depth scaling
+    def _generate_legacy(self, parameter, depth):
+        x_center_r = self._to_reduced(np.asarray(parameter, dtype=float))
         r_max = Depthscale(depth, a=self.a, b=self.b)
-
         if self.mode == "logistic" and self.surrogate is not None:
-            # Periodically retrain (e.g., every call, or optimize to train less often)
             self.surrogate.train()
-            
             x_new_r = self.surrogate.generate_proposal(x_center_r, r_max)
         else:
-            # Fallback to Hypersphere
-            x_new_r = _hypersphere_step_reduced(x_center_r, depth, a=self.a, b=self.b)
-
+            x_new_r = _hypersphere_step_reduced(
+                x_center_r, depth, a=self.a, b=self.b)
         return self._from_reduced(x_new_r)
 
-    def record_outcome(
-        self,
-        node_id: int,
-        x_center: np.ndarray,
-        x_trial: np.ndarray,
-        f_trial: float,
-        f_ref: float,
-    ) -> None:
-        """
-        Record the outcome of a trial to train the surrogate.
-        """
+    def _record_legacy(self, node_id, x_center, x_trial, f_trial, f_ref):
         if self.mode != "logistic" or self.surrogate is None:
             return
+        delta = self._to_reduced(x_trial) - self._to_reduced(x_center)
+        self.surrogate.update(delta, f_trial < f_ref)
 
-        # Calculate delta in reduced space to be consistent with training features
-        x_center_r = self._to_reduced(x_center)
-        x_trial_r = self._to_reduced(x_trial)
-        delta = x_trial_r - x_center_r
-        
-        # Success definition: did we improve over reference?
-        is_success = f_trial < f_ref
-        
-        self.surrogate.update(delta, is_success)
+    def _state(self, node_id, parent_id, x_r):
+        s = self.nodes.get(node_id)
+        if s is None:
+            s = self.nodes[node_id] = _NodeLogisticState()
+            p = self.nodes.get(parent_id)
+            if p is not None:
+                if p.x is not None:
+                    s.parent_x = p.x.copy()
+                if p.trained and p.dir is not None:
+                    s.parent_sign = np.sign(p.dir.coef_[0])
+        s.x = x_r.copy()
+        return s
+
+    @staticmethod
+    def _sig(z):
+        return 1.0 / (1.0 + np.exp(-z))
+
+    @staticmethod
+    def _step(x_r, u, rmax, uniform_r, r=None):
+        if u is None:
+            return None
+        norm = np.linalg.norm(u)
+        if norm < 1e-32:
+            return None
+        if uniform_r:
+            r = random() * rmax
+        return np.clip(x_r + r * u / norm, 0.0, 1.0)
+
+    def _hyper(self, x_r, depth):
+        return _hypersphere_step_reduced(x_r, depth, a=self.a, b=self.b)
+
+    def _features(self, rt, rmax=None):
+        c = np.linspace(0.0, 1.0, self.n_rbf)
+        width = ((self.rbf_relative / (self.n_rbf - 1)) ** 2
+                 if self.rbf_relative > 0 else
+                 self.rbf_width / rmax ** 2 if rmax is not None else
+                 self.rbf_width)
+        return np.exp(-((np.asarray(rt)[:, None] - c[None, :]) ** 2) / width)
+
+    def _train(self, s, rmax):
+        if not s.D:
+            return False
+        delta = np.array(s.D[-self.window:] if self.window > 0 else s.D)
+        y = np.array(s.Y[-self.window:] if self.window > 0 else s.Y)
+        if y.min() == y.max():
+            return False
+        rt = np.linalg.norm(delta, axis=1) / rmax
+        try:
+            dm = LogisticRegression(max_iter=10000).fit(np.sign(delta), y)
+            sm = LogisticRegression(max_iter=10000).fit(self._features(rt, rmax), y)
+        except Exception:
+            return False
+        g = np.linspace(0.0, 1.0, self.grid)
+        P = sm.predict_proba(self._features(g, rmax))[:, 1]
+        cdf = np.concatenate([[0.0], np.cumsum(0.5 * (P[1:] + P[:-1]) * np.diff(g))])
+        if not np.isfinite(cdf[-1]) or cdf[-1] <= 0:
+            return False
+        s.dir, s.dist, s.g, s.cdf, s.trained, s.since = dm, sm, g, cdf / cdf[-1], True, 0
+        return True
+
+    def _direction(self, dm, d):
+        import random as pyrandom
+        w, b = dm.coef_[0], dm.intercept_[0]
+        u = np.sign(w)
+        p = max(self._sig(w @ u + b), 1e-300)
+        for _ in range(d // 5):
+            un = u.copy()
+            i = pyrandom.randint(0, d - 1)
+            un[i] *= -1
+            pn = self._sig(w @ un + b)
+            if pn > p or pn / p > pyrandom.random():
+                u, p = un, max(pn, 1e-300)
+        if pyrandom.random() < self.p_reverse:
+            u = -u
+        return (np.ones(d) if self.unit_steps else
+                np.abs(np.random.normal(0.0, 1.0, d))) * u
+
+    def _local(self, s, x_r, rmax):
+        s.since += 1
+        if s.since > self.retrain_after or not s.trained:
+            if not self._train(s, rmax):
+                return None
+        u = self._direction(s.dir, len(x_r))
+        r = rmax * float(np.interp(random(), s.cdf, s.g))
+        return self._step(x_r, u, rmax, uniform_r=False, r=r)
+
+    def _fit_global(self):
+        if len(self.win) < 10:
+            return False
+        sg = np.array([w[0] for w in self.win])
+        rt = np.array([w[1] for w in self.win])
+        y = np.array([w[2] for w in self.win])
+        if y.min() == y.max():
+            return False
+        try:
+            dm = LogisticRegression(max_iter=10000).fit(sg, y)
+            sm = LogisticRegression(max_iter=10000).fit(self._features(rt), y)
+        except Exception:
+            return False
+        g = np.linspace(0.0, 1.0, self.grid)
+        P = sm.predict_proba(self._features(g))[:, 1]
+        cdf = np.concatenate([[0.0], np.cumsum(0.5 * (P[1:] + P[:-1]) * np.diff(g))])
+        if not np.isfinite(cdf[-1]) or cdf[-1] <= 0:
+            return False
+        self.gm = (dm, g, cdf / cdf[-1])
+        self.gsince = 0
+        return True
+
+    def _global(self, x_r, rmax):
+        self.gsince += 1
+        if self.gm is None or self.gsince >= self.global_retrain:
+            if not self._fit_global() and self.gm is None:
+                return None
+        dm, g, cdf = self.gm
+        u = self._direction(dm, len(x_r))
+        r = rmax * float(np.interp(random(), cdf, g))
+        return self._step(x_r, u, rmax, uniform_r=False, r=r)
+
+    def generate_new_parameter(self, parameter, depth, node_id=None, parent_id=None):
+        if self.mode != "logistic" or self.sampler_version == "legacy":
+            return self._generate_legacy(parameter, depth)
+        import random as pyrandom
+        x_r = self._to_reduced(np.asarray(parameter, float))
+        d = len(x_r)
+        # Mirror the original revised benchmark mixture: the repo-wide branch
+        # is checked before the root/depth fallback.
+        if (self.repo is not None and node_id is not None
+                and pyrandom.random() < self.global_mix):
+            self.repo.train()
+            return self._from_reduced(self.repo.generate_proposal(
+                x_r, Depthscale(depth, a=self.a, b=self.b)))
+        if node_id is None or depth < 1:
+            return self._from_reduced(self._hyper(x_r, depth))
+        rmax = Depthscale(depth, a=self.a, b=self.b)
+        s = self._state(node_id, parent_id, x_r)
+        s.rmax = rmax
+        k = s.n
+        absn = lambda: np.abs(np.random.normal(0.0, 1.0, d))
+        if k < self.n_boot:
+            if k == 0:
+                u = None if s.parent_x is None else x_r - s.parent_x
+            elif k == 1:
+                u = None if s.parent_sign is None else absn() * s.parent_sign
+            elif k == 2:
+                u = absn() * np.sign(x_r - 0.5)
+            elif k == 3:
+                u = -absn() * np.sign(x_r - 0.5)
+            elif k == 4:
+                u = np.ones(d)
+            else:
+                u = -np.ones(d)
+            x_new = self._step(x_r, u, rmax, uniform_r=True)
+        else:
+            if self.adaptive_mix:
+                (sl, nl), (sh, nh) = self.cnt["log"], self.cnt["hyp"]
+                use_log = (pyrandom.betavariate(sl + 1, nl - sl + 1) >
+                           pyrandom.betavariate(sh + 1, nh - sh + 1))
+            else:
+                use_log = pyrandom.random() < self.p_logistic
+            x_new = None
+            if use_log:
+                if (self.repo is None and self.global_mix > 0 and
+                        pyrandom.random() < self.global_mix):
+                    x_new = self._global(x_r, rmax)
+                if x_new is None:
+                    x_new = self._local(s, x_r, rmax)
+            s.arm = "log" if x_new is not None else "hyp"
+        if x_new is None:
+            x_new = self._hyper(x_r, depth)
+        return self._from_reduced(x_new)
+
+    def record_outcome(self, node_id, x_center, x_trial, f_trial, f_ref):
+        if self.mode != "logistic" or self.sampler_version == "legacy":
+            return self._record_legacy(node_id, x_center, x_trial,
+                                       f_trial, f_ref)
+        s = self.nodes.get(node_id)
+        if s is None:
+            return
+        delta = self._to_reduced(x_trial) - self._to_reduced(x_center)
+        label = int(f_trial < f_ref)
+        s.D.append(delta)
+        s.Y.append(label)
+        s.n += 1
+        if s.arm:
+            self.cnt[s.arm][0] += label
+            self.cnt[s.arm][1] += 1
+            s.arm = None
+        if self.repo is not None:
+            self.repo.update(delta, bool(label))
+        self.win.append((np.sign(delta),
+                         float(np.linalg.norm(delta)) / max(s.rmax, 1e-12), label))

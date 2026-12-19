@@ -1,0 +1,69 @@
+data:
+  path: data/CampaignData.csv
+  target: CriticalEfficiency
+  valid_column: Valid
+  skip_metadata_rows: 2
+  geometry_features:
+  - TargetHeight
+  - WallThickness
+  - AveragePerimeter
+  - x1
+  - x2
+  - x3
+  - x4
+  - x5
+  - x6
+  - x7
+  - x8
+  material_features:
+  - Modulus
+  - PlateauStrength
+  material_id_column: FilamentID
+  material_column: null
+  material_value: null
+  group_precision: 8
+  top_holdout_fraction: 0.05
+  top_holdout_file: heldout_top5.csv
+training:
+  seed: 42
+  test_fraction: 0.15
+  validation_fraction: 0.15
+  trials: 18
+  cv_folds: 3
+  n_jobs: 4
+  min_test_r2: 0.5
+  min_mae_improvement_vs_median: 0.2
+paths:
+  model: best_experimental_surrogate.joblib
+  report: model_report.json
+  leaderboard: automl_trials.csv
+  splits: split_indices.json
+
+rediscovery:
+  material_id: 100  # fixed filament; experiment evaluates only withheld records of this filament
+  seeds: 30
+  budget: 20000
+  jobs: 30
+  methods: [logistic, hypersphere, random]
+  hit_radius: 0.10  # RMS distance over 11 geometry dimensions normalized to training bounds
+  ntrees: 20
+  top_k: 5
+  alpha: 0.1
+  drop_factor: 0.9
+  explore_constant_min: 0.1
+  logistic_kwargs:
+    n_rbf: 50
+    rbf_width: 1.0
+    rbf_relative: 1.5
+    retrain_after: 5
+    n_boot: 6
+    p_logistic: 0.5
+    p_reverse: 0.05
+    grid: 2001
+    global_mix: 0.5
+    global_model: repo
+    global_window: 100
+    global_retrain: 5
+    adapt_mix: false
+    window: 0
+    unit_steps: false
