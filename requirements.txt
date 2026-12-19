@@ -1,11 +1,29 @@
+# PyPhysTree requirements (tested with Python 3.12)
+
+# --- Core optimizer (lgtree) ---
+numpy>=1.24,<2.0
+scipy>=1.10
+scikit-learn>=1.5
+pyDOE==0.3.8          
+PyYAML>=6.0
+
+# --- 01 Benchmarks and baselines ---
+nevergrad==1.0.12     
+pyswarms>=1.3.0
+
+# --- 02/03 Crystal structure search and potential fitting ---
 ase>=3.26.0
-lammps>=2024.8.29
-matplotlib>=3.7.0
-numpy<2.0.0
-pandas>=2.0.3
-pyDOE>=0.3.8
-pymatgen>=2025.10.7
-PyYAML>=6.0.3
-scikit-learn>=1.5.0
-scipy>=1.10.0
-setuptools>=80.9.0
+pymatgen>=2024.8.9
+
+# --- 05 Experimental surrogate ---
+optuna>=3.6
+catboost>=1.2
+joblib>=1.3
+
+# --- Analysis notebooks and plotting ---
+pandas>=2.0,<3.0
+matplotlib>=3.7
+seaborn>=0.12
+adjustText>=1.0
+ipython>=8.0
+jupyter

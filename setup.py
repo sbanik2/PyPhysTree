@@ -7,6 +7,6 @@ setup(
     description="Physics-Informed Continuous MCTS for High-Dimensional Design",
     author="Suvo Banik",
     packages=find_packages(),
-    install_requires=['numpy', 'scikit-learn', 'pyDOE', 'scipy', 'setuptools'],
+    install_requires=['numpy', 'scikit-learn', 'pyDOE==0.3.8', 'scipy', 'setuptools'],
     python_requires='>=3.8',
 )
