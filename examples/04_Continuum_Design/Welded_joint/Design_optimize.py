@@ -8,7 +8,6 @@ from pathlib import Path
 from concurrent.futures import ProcessPoolExecutor, as_completed
 import multiprocessing as mp
 import tempfile
-# Import the main driver from your current lgtree repository
 from lgtree.lgtree import run_optimisation_mcts 
 
 # -------------------- Constants --------------------
@@ -82,12 +81,11 @@ def welded_beam_objective(x):
 
 
 def welded_beam_wrapper(x):
-    """Return parameters unchanged and original penalized welded-beam cost."""
+    """Return the parameters unchanged and the penalized welded-beam cost."""
     score = welded_beam_objective(x)
     return list(x), score
 
 # -------------------- Parallel independent trials --------------------
-# Each worker uses an automatically cleaned private scratch directory.
 LOGISTIC_SETTINGS = {
     "n_rbf": 50,
     "rbf_width": 1.0,
@@ -108,12 +106,11 @@ LOGISTIC_SETTINGS = {
 
 
 def run_trial(trial_index, seed):
-    # MCTS implementations can create scratch files. Isolate each worker in
-    # an automatically cleaned temporary directory; do NOT create trials/.
+    # Each trial runs in an automatically cleaned temporary directory.
     random.seed(seed)
     np.random.seed(seed)
     print(f"TRIAL {trial_index}: start, seed={seed}", flush=True)
-    # Capture all objective calls and constraints in one final JSON.
+    # Record every objective call in execution order, with constraints and feasibility.
     evaluations = []
 
     def recorded_objective(x):

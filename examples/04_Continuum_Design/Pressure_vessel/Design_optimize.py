@@ -9,7 +9,6 @@ from pathlib import Path
 from concurrent.futures import ProcessPoolExecutor, as_completed
 import multiprocessing as mp
 import tempfile
-# Import the main driver from your current lgtree repository
 from lgtree.lgtree import run_optimisation_mcts 
 from itertools import product
 
@@ -17,8 +16,7 @@ from itertools import product
 EVAL_CUTOFF = 15000  # Max allowed evaluations (total across all trees)
 DIM = 4
 # [T_s, T_h, R, L] (Shell Thickness, Head Thickness, Inner Radius, Cylinder Length)
-# Note: Bounds from the paper (Figure 6) often treat these as discrete or continuous.
-# We use continuous float bounds here.
+# Shell and head thicknesses are treated as continuous variables.
 LB = np.array([0.0, 0.0, 10.0, 10.0], dtype=float)    # Lower bounds
 UB = np.array([99.0, 99.0, 200.0, 200.0], dtype=float)  # Upper bounds
 
@@ -78,8 +76,7 @@ def pressure_vessel_wrapper(x):
     return list(x), score
 
 # -------------------- Parallel independent trials --------------------
-# Each worker has a private working directory because the objective writes
-# dumpfile.dat, and the MCTS implementation may also write working files.
+# Each trial runs in a private temporary working directory.
 LOGISTIC_SETTINGS = {
     "n_rbf": 50,
     "rbf_width": 1.0,
@@ -100,13 +97,11 @@ LOGISTIC_SETTINGS = {
 
 
 def run_trial(trial_index, seed):
-    # MCTS implementations can create scratch files. Isolate each worker in
-    # an automatically cleaned temporary directory; do NOT create trials/.
+    # Each trial runs in an automatically cleaned temporary directory.
     random.seed(seed)
     np.random.seed(seed)
     print(f"TRIAL {trial_index}: start, seed={seed}", flush=True)
-    # Capture every objective call, in exact execution order, for this trial.
-    # Unlike dumpfile.dat, this also records the evaluated constraints and feasibility.
+    # Record every objective call in execution order, with constraints and feasibility.
     evaluations = []
 
     def recorded_objective(x):
@@ -196,8 +191,8 @@ def write_results(path, trials, n_requested, settings, workers):
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description="Independent parallel pressure-vessel MCTS trials")
-    ap.add_argument("--trials", type=int, default=13,
-                    help="Number of independent trials (paper: 13)")
+    ap.add_argument("--trials", type=int, default=30,
+                    help="Number of independent trials (paper: 30)")
     ap.add_argument("--workers", type=int, default=None,
                     help="Parallel trials (default: min(trials, CPU count))")
     ap.add_argument("--seed-base", type=int, default=None,

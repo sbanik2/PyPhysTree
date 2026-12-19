@@ -2,8 +2,8 @@
 """Self-contained PyPhysTree F1-F23 component-ablation experiment.
 
 12 variants (logistic/hypersphere each with five removals), 30 seeds, 20000
-objective calls per run by default. Uses the revised unified sampler in
-lgtree/utils.py (NO monkeypatching). Reads ablation_settings.yaml.
+objective calls per run by default. Uses the sampler in
+lgtree/utils.py. Reads ablation_settings.yaml.
 Writes one resumable ablation_results.jsonl.
 """
 import os, sys, io, re, json, time, random, argparse, logging, contextlib, collections
@@ -641,7 +641,7 @@ PRESETS = {
                  budget=int(CFG["ablation"]["budget"]), variants=ABLATION),
 }
 
-# Revised sampler configuration comes directly from ablation_settings.yaml.
+# Sampler configuration is read from ablation_settings.yaml.
 LOGISTIC = CFG["ablation"]["logistic_kwargs"]
 
 # Per-function selected Logistic/Hypersphere tree hyperparameters from the paper's table.
@@ -689,7 +689,7 @@ def make_problem(fid, inst_seed=1234):
         else:             f = lambda x, f0=f0, Q=Q, c=c: f0(Q @ (x - c) + c)          # rotation about the optimum
     return f, lb, ub, cfg
 
-# ------------------------------------------------------------------ one c-MCTS run
+# ------------------------------------------------------------------ one MCTS run
 def run_cmcts(fobj, lb, ub, cfg, seed, opts):
     o = dict(BASE); o.update(opts); random.seed(seed); np.random.seed(seed)
     logger = logging.getLogger("ablation"); logger.handlers[:] = [logging.NullHandler()]

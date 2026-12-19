@@ -14,15 +14,12 @@ jobs:
       with:
         python-version: '3.10'
 
-    # --- UPDATED SECTION START ---
     - name: Install dependencies
       run: |
         python -m pip install --upgrade pip
-        # Install the same safe dependencies we generated locally
         if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
         # Install testing tools
         pip install flake8 pytest
-    # --- UPDATED SECTION END ---
 
     - name: Lint with flake8
       run: |

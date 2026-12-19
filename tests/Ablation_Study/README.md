@@ -1,38 +1,39 @@
-# 05 — Component ablation study (standalone)
+# Component ablation study
 
-Place this directory anywhere **inside the updated PyPhysTree repository**, such as `tests/ablation/`. The runner finds the parent `lgtree/` automatically. No benchmark-runner or extra `Trial_functions.py` / `table_params.tex` file is required: the 23 functions are embedded in `ablation_run.py`, and the **paper-selected, family-specific** tree hyperparameters from `table_params.tex` are stored in `ablation_settings.yaml`.
+One-component-at-a-time ablation of PyPhysTree on the 23 analytical benchmark functions. The functions are defined in `ablation_run.py`, and the family-specific tree settings used in the paper are stored in `ablation_settings.yaml`. The runner locates the parent `lgtree/` package automatically.
 
-## Experiment protocol
+## Protocol
 
-The full experiment is 23 functions × 12 ablation variants × 30 independent seeds = **8,280 runs**, each at **20,000 objective evaluations**. The 12 variants are logistic or hypersphere, each with the base configuration and five independent component removals: no depth scaling, no adaptive b, no Latin-hypercube roots, one-tree population, and global-only search. The logistic mode directly uses the revised unified repository sampler (`global_mix: 0.5`), with no monkeypatching. The global/local phase and other component ablations follow the uploaded source implementation.
+23 functions × 12 configurations × 30 independent seeds (0–29) = **8,280 runs**, each with **20,000 objective evaluations**. The 12 configurations are the logistic and hypersphere samplers, each as the full method and with one of five components removed:
 
-The `selected_hyperparameters` YAML section transcribes the original family-specific Logistic/Hypersphere columns from the source `table_params.tex`. Do not conflate these *selected* parameters with the universal fixed setting.
+| Configuration | Component removed |
+| :--- | :--- |
+| `no depth scaling` | depth-dependent window scaling |
+| `no adaptive b` | adaptive window update between local batches (`alpha = 0`, `drop_factor = 1`) |
+| `no LHS roots` | Latin hypercube root initialization |
+| `one tree` | tree population (a single tree for global and local search) |
+| `global only` | local refinement (global trees are restarted instead) |
 
-## Run on the cluster
+The logistic configurations use the paper logistic settings (`global_mix = 0.5`, `global_model = "repo"`). The `selected_hyperparameters` section of `ablation_settings.yaml` contains the per-function tree settings of the main comparison, not the fixed setting.
 
-From this directory, activate your PyPhysTree environment and run:
+## Run
 
 ```bash
 python -u ablation_run.py --preset full --jobs 30 --out ablation_results.jsonl
 ```
 
-The runner writes only `ablation_results.jsonl` and resumes complete matching runs. It does **not** spawn 30 SLURM jobs; `--jobs 30` means up to 30 local processes. Request sufficient cores in an allocated compute node before launching. For a less heavily contended run, use fewer jobs.
+`--jobs` sets the number of local processes. The runner writes one line per completed run to `ablation_results.jsonl` and resumes from an existing file, skipping completed runs.
 
-## Analysis and publication outputs
+## Analysis
 
-Open `ablation_analysis.ipynb` and run all cells. It checks all **8,280** records, validation of the per-run evaluation count and seed coverage, then writes:
+Run all cells of `ablation_analysis.ipynb`. It checks that all 8,280 runs are present with the full evaluation budget and seed coverage, then writes:
 
 - `ablation_heatmap.png` and `ablation_heatmap.pdf`
-- `ablation_tables.tex` (summary departure and per-function median-gap tables)
+- `ablation_tables.tex` (category-averaged departures and per-function median gaps)
 
-The notebook stops if results are incomplete; it does not silently create publication figures from a partial experiment. Nothing is recomputed by the analysis notebook.
+The notebook stops if any run is missing.
 
-## Important notes
+## Notes
 
-- This refactoring changes the original uploaded runner's copied `PaperPerturbate` / `MixPerturbate` implementation to the revised repository `Perturbate` via `sampling_mode='logistic'` and `logistic_kwargs`. This means **the new experimental results may differ from the archived historical ablation data** even with the same seeds.
-- The `no_adaptive_b` ablation freezes the search-window adaptation (`alpha=0`, `drop_factor=1`), not the logistic sampler's `adapt_mix` option.
-- The `global_only` variant continues restarting global trees rather than invoking local refinement.
-- `ablation_results.jsonl` contains runtime and checkpoint information, alongside final best scores, with one line per completed run. Older cached output files are not included.
-- Dependencies: numpy, PyYAML, scipy, scikit-learn, pyDOE/pydoe, pandas, matplotlib, ASE as required by your PyPhysTree installation.
-
-**Protocol clarification:** The originally uploaded script advertises a `full` preset with 10 seeds, but the accompanying archived `ablation_mix.jsonl` has 30 seeds (0–29) for all 276 method–function combinations, each at 20,000 evaluations. This clean release follows the **actual 30-seed historical dataset**.
+- Each record in `ablation_results.jsonl` stores the configuration, sampler settings, seed, final best value, runtime and convergence checkpoints.
+- Dependencies are listed in the repository `requirements.txt`.

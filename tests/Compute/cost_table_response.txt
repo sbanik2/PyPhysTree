@@ -1,4 +1,4 @@
-Computational-cost profile of unified c-MCTS on F1 (Sphere)
+Computational-cost profile of MCTS on F1 (Sphere)
 Five independent seeds, 4000 evaluations/run, 30D and 100D
 Protocol: sequential=20
 Source: cost_results.jsonl; reported metrics are measured means across seeds.
@@ -13,4 +13,4 @@ Definitions: Overhead = wall clock - objective time. Fit share = mean logistic f
 Peak RSS is whole-process peak RSS. Extra RSS is increase relative to post-import baseline; neither isolates sampler memory.
 Target hit: best objective - optimum <= 1e-6 within 4000 evaluations.
 Sequential fresh-process measurements are required for direct protocol comparability; concurrent runs change timing.
-Machine specifications may differ from those of the original response-letter profiling experiment.
+Machine specifications were not recorded.

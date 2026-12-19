@@ -1,4 +1,4 @@
-# Revised PyPhysTree component ablation; archived experiment: 23 functions x 12 variants x 30 seeds
+# PyPhysTree component ablation: 23 functions x 12 variants x 30 seeds
 common:
   budget: 20000
   seeds: 30

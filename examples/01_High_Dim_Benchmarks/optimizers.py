@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """All optimizer calls. These wrappers directly import PyPhysTree; no monkey-patching.
-The revised logistic implementation must be installed at lgtree/utils.py.
+Uses the logistic and hypersphere samplers in lgtree/utils.py.
 """
 import io, contextlib, logging, random
 import numpy as np

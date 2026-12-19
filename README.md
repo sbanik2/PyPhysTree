@@ -164,12 +164,12 @@ Each directory has its own `README.md` with the exact commands, settings and ana
 | [`01_High_Dim_Benchmarks`](./examples/01_High_Dim_Benchmarks) | Analytical benchmarks | Table 1, Figure 3; Supplementary Sections 1–3 (Supplementary Tables 2–4, Supplementary Figures 2–3). MCTS vs. WOA, PSO, CMA-ES, DE, (1+1)-ES, Powell, random search and CMA+Powell, including shifted/rotated functions. |
 | [`02_Crystal_Structure`](./examples/02_Crystal_Structure) | Materials structure search | Figure 4. Demonstration on bulk Si (10% bounds); the full workflow is part of the CASTING framework. Requires LAMMPS. |
 | [`03_Potential_Fitting`](./examples/03_Potential_Fitting) | Interatomic potential design | Figure 5. Tersoff fitting for Al nanoclusters with train/validation/test separation. Requires LAMMPS. |
-| [`04_Continuum_Design`](./examples/04_Continuum_Design) | Constrained engineering design | Figure 6, Table 2. Welded beam (30 trials) and pressure vessel (13 trials). |
+| [`04_Continuum_Design`](./examples/04_Continuum_Design) | Constrained engineering design | Figure 6, Table 2. Welded beam and pressure vessel, 30 runs each with the fixed tree setting. |
 | [`05_Experimental_surrogate`](./examples/05_Experimental_surrogate) | Experimental design | Figure 7; Supplementary Section 10 (Supplementary Table 10, Supplementary Figure 8). Retrospective rediscovery of withheld high-performing geometries. |
 | [`tests/Ablation_Study`](./tests/Ablation_Study) | Component ablation | Supplementary Section 4 (Supplementary Table 5, Supplementary Figure 4). |
 | [`tests/Compute`](./tests/Compute) | Optimizer overhead | Supplementary Section 5 (Supplementary Table 6). |
 
-Benchmark runs use 30 independent seeds and a hard budget of 20,000 objective evaluations per run unless stated otherwise in the example's README.
+Independent runs use consecutive integer seeds: 0–29 for the benchmarks, ablation study and experimental surrogate, 0–4 for the overhead profile, and 2026–2055 for the two design problems. Runs are deterministic for a given seed. Unless stated otherwise in an example's README, each run has a hard budget of 20,000 objective evaluations.
 
 ### Large result files
 

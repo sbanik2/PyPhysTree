@@ -301,10 +301,8 @@ class DirectionalLogisticSurrogate:
 # ============================================================
 # 4. Unified Perturbate: hypersphere and logistic sampling
 # ============================================================
-# The original directional logistic surrogate above is retained for the
-# optional legacy mode and the paper's tree-wide "repo" mixture.
-# There is one Perturbate class; the revised node-local model and mixed
-# tree-wide proposals use its internal state and shared interface.
+# DirectionalLogisticSurrogate (above) provides the tree-wide (global) model.
+# Perturbate combines it with the node-local model and hypersphere sampling.
 
 class _NodeLogisticState:
     def __init__(self):
@@ -319,14 +317,13 @@ class _NodeLogisticState:
 
 
 class Perturbate:
-    """Unified hypersphere and revised logistic sampler with the original public API.
+    """Hypersphere and logistic-surrogate sampler.
 
-    Logistic mode defaults to the revised paper implementation. The previous
-    pooled-logistic behavior remains available with sampler_version="legacy".
-    No changes to MCTS.py or lgtree.py are needed: both already forward the
-    node context and ``logistic_kwargs`` to this class.
+    In logistic mode, proposals combine a node-local logistic surrogate, a
+    tree-wide logistic surrogate and hypersphere sampling. MCTS.py and
+    lgtree.py forward the node context and ``logistic_kwargs`` to this class.
 
-    New sampler configuration uses the names in the benchmark runners:
+    Sampler settings accepted through ``logistic_kwargs``:
     n_rbf, rbf_width, rbf_relative, retrain_after, n_boot, p_logistic,
     p_reverse, grid, global_mix, global_model, global_window, global_retrain,
     unit_steps, adapt_mix (also adaptive_mix), and window. These are also accepted directly
@@ -538,8 +535,7 @@ class Perturbate:
         import random as pyrandom
         x_r = self._to_reduced(np.asarray(parameter, float))
         d = len(x_r)
-        # Mirror the original revised benchmark mixture: the repo-wide branch
-        # is checked before the root/depth fallback.
+        # The tree-wide branch is selected first, with probability global_mix.
         if (self.repo is not None and node_id is not None
                 and pyrandom.random() < self.global_mix):
             self.repo.train()

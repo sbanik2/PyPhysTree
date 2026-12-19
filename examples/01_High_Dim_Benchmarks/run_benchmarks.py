@@ -1,5 +1,5 @@
 #!/usr/bin/env python
-"""Reproduce the 2026 response-letter benchmark suite with ONE results JSONL.
+"""Run the analytical benchmark suite and write all results to one JSONL file.
 
 Run from examples/01_High_Dim_Benchmarks (or repository root).
 The runner imports the repository lgtree classes directly; NO monkey-patching.

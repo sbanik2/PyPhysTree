@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Standalone F1 computational overhead profile of unified PyPhysTree c-MCTS.
+"""F1 computational overhead profile of PyPhysTree MCTS.
 
-Reads ONLY paper_settings.yaml; no run_all.py, Trial_functions.py, table_params.tex,
+Reads paper_settings.yaml.
 or baseline optimizer dependencies. Each measurement executes in a fresh Python
 subprocess. Parent is the sole writer to cost_results.jsonl.
 
-    python -u cost_run.py                   # sequential, response-letter timing protocol
-    python -u cost_run.py --jobs 30         # parallel; NOT timing-comparable to response letter
+    python -u cost_run.py                   # sequential timing protocol (reported)
+    python -u cost_run.py --jobs 30         # parallel; timings not comparable to the sequential protocol
     python -u cost_run.py --help
 """
 import argparse

@@ -1,7 +1,7 @@
 """Automated experimental efficiency surrogate selection using Optuna and sklearn/CatBoost.
 
 Run from this directory: python -u train_surrogate.py
-The experimental CSV is supplied under data/.
+The experimental CSV is provided under data/.
 """
 from __future__ import annotations
 import argparse, hashlib, json, math, warnings

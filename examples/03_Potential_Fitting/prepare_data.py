@@ -1,4 +1,4 @@
-"""Deterministically partition the supplied training structures; leave test.xyz untouched."""
+"""Deterministically split train.xyz into fitting and validation subsets; test.xyz is not modified."""
 from pathlib import Path
 import numpy as np
 from ase.io import read, write

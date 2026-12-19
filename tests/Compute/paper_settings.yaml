@@ -1,5 +1,5 @@
 # Self-contained computational-cost profiling only: F1 Sphere.
-# Based on F1 rows of the prior table_params.tex and reviewer response protocol.
+# F1 tree settings as used in the benchmark comparison.
 experiment:
   function: F1
   dimensions: [30, 100]
