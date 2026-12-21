@@ -60,10 +60,10 @@ PAPER_LOGISTIC = {
 
 The code is tested with **Python 3.12**. Use Python 3.12 for the full environment: `numpy<2.0` is required, and NumPy 1.x has no wheels for Python 3.13 or newer.
 
-The core optimizer needs only standard pip packages. The **crystal structure (02)** and **potential fitting (03)** examples additionally require **LAMMPS with its Python module** and **MPI**, which are best installed with conda.
+The core optimizer needs only standard pip packages. The **crystal structure (02)** example additionally requires **LAMMPS with its Python module** and **MPI**, which are best installed with conda.
 
 ```bash
-# 1. Create the environment (LAMMPS and OpenMPI are only needed for examples 02 and 03)
+# 1. Create the environment (LAMMPS and OpenMPI are only needed for example 02)
 conda create -n PyPhysTree -c conda-forge python=3.12 lammps "openmpi<5.0"
 conda activate PyPhysTree
 
@@ -82,7 +82,7 @@ Check the installation:
 
 ```bash
 python -c "from lgtree import run_optimisation_mcts; print('PyPhysTree OK')"
-python -c "import lammps; print('LAMMPS OK')"   # only needed for examples 02 and 03
+python -c "import lammps; print('LAMMPS OK')"   # only needed for example 02
 ```
 
 > **Note on reproducibility:** a run is reproducible when both `random.seed(s)` and `np.random.seed(s)` are set before calling the optimizer, as all example scripts do. `pyDOE` is pinned to `0.3.8` because in newer releases (`>=0.9`) `lhs()` uses its own unseeded random generator, so the Latin-hypercube root points are no longer fixed by `np.random.seed`.
@@ -143,7 +143,7 @@ PyPhysTree/
 ├── examples/                        # Paper applications
 │   ├── 01_High_Dim_Benchmarks/      # F1–F23, shifted/rotated functions, baselines
 │   ├── 02_Crystal_Structure/        # Crystal structure search (LAMMPS)
-│   ├── 03_Potential_Fitting/        # Tersoff potential fitting for Al clusters (LAMMPS)
+│   ├── 03_Potential_Fitting/        # Tersoff potential fitting for Al clusters
 │   ├── 04_Continuum_Design/         # Welded beam and pressure vessel design
 │   └── 05_Experimental_surrogate/   # Design with an experimentally trained surrogate
 ├── tests/
@@ -163,7 +163,7 @@ Each directory has its own `README.md` with the exact commands, settings and ana
 | :--- | :--- | :--- |
 | [`01_High_Dim_Benchmarks`](./examples/01_High_Dim_Benchmarks) | Analytical benchmarks | Table 1, Figure 3; Supplementary Sections 1–3 (Supplementary Tables 2–4, Supplementary Figures 2–3). MCTS vs. WOA, PSO, CMA-ES, DE, (1+1)-ES, Powell, random search and CMA+Powell, including shifted/rotated functions. |
 | [`02_Crystal_Structure`](./examples/02_Crystal_Structure) | Materials structure search | Figure 4. Demonstration on bulk Si (10% bounds); the full workflow is part of the CASTING framework. Requires LAMMPS. |
-| [`03_Potential_Fitting`](./examples/03_Potential_Fitting) | Interatomic potential design | Figure 5. Tersoff fitting for Al nanoclusters with train/validation/test separation. Requires LAMMPS. |
+| [`03_Potential_Fitting`](./examples/03_Potential_Fitting) | Interatomic potential design | Figure 5. Tersoff fitting for Al nanoclusters with train/validation/test separation. |
 | [`04_Continuum_Design`](./examples/04_Continuum_Design) | Constrained engineering design | Figure 6, Table 2. Welded beam and pressure vessel, 30 runs each with the fixed tree setting. |
 | [`05_Experimental_surrogate`](./examples/05_Experimental_surrogate) | Experimental design | Figure 7; Supplementary Section 10 (Supplementary Table 10, Supplementary Figure 8). Retrospective rediscovery of withheld high-performing geometries. |
 | [`tests/Ablation_Study`](./tests/Ablation_Study) | Component ablation | Supplementary Section 4 (Supplementary Table 5, Supplementary Figure 4). |
@@ -173,7 +173,7 @@ Independent runs use consecutive integer seeds: 0–29 for the benchmarks, ablat
 
 ### Large result files
 
-Run-level result files too large for GitHub (e.g., full evaluation trajectories) are archived on Zenodo: **https://doi.org/10.5281/zenodo.XXXXXXX**
+Run-level result files too large for GitHub (e.g., full evaluation trajectories) are archived on Zenodo: **https://doi.org/10.5281/zenodo.25468269**
 
 Download and unzip the archive in the repository root to restore the original paths under `examples/`. These files are only needed to re-run the analysis notebooks without repeating the optimization.
 
