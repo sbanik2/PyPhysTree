@@ -8,3 +8,7 @@ generated.tersoff
 plot.mcts
 params_best_*.txt
 final_params_*.txt
+__pycache__/
+.ipynb_checkpoints/
+simplex.err
+Helvetica.ttf

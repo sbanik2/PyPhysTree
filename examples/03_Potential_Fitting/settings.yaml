@@ -1,74 +1,69 @@
 element: Al
-dimension: 13
+periodic: false
+
 files:
-  train: train_fit.xyz
-  test: test.xyz
+  train: data_train.xyz
+  validation: data_validation.xyz
+  test: data_test.xyz
   dump: dumpfile.dat
   dump_simplex: dumpfile_simplex.dat
-  params_energy: params_best_energy.txt
-  params_force: params_best_force.txt
-  params_balanced: params_best_balanced.txt
-  train_source: train.xyz
-  validation: validation.xyz
+  params_best: params_best.txt
+  params_final: final_params.txt
+  tersoff_final: final.tersoff
+
+# gamma, lambda3, c, d, h, n, beta, lambda2, B, R, D, lambda1, A
 bounds:
-  lb:
-  - 0.1
-  - 1.0
-  - 10000.0
-  - 100.0
-  - -0.6
-  - 0.5
-  - 0.1
-  - 1.0
-  - 10.0
-  - 2.0
-  - 0.1
-  - 1.0
-  - 500.0
-  ub:
-  - 2.0
-  - 3.5
-  - 1000000.0
-  - 1000.0
-  - -0.1
-  - 2.5
-  - 1.5
-  - 4.0
-  - 200.0
-  - 5.5
-  - 1.5
-  - 4.0
-  - 5000.0
+  lb: [0.1, 1.0, 10000.0, 100.0, -0.6, 0.5, 0.1, 1.0, 10.0, 2.0, 0.1, 1.0, 500.0]
+  ub: [2.0, 3.5, 1000000.0, 1000.0, -0.1, 2.5, 1.5, 4.0, 200.0, 5.5, 1.5, 4.0, 5000.0]
+
+objective:
+  energy_weight: 100.0
+  force_weight: 1000.0
+  scale: 10.0
+  subsample_n: 0
+  nbins: 100
+
 mcts:
   eval_cutoff: 20000
-  subsample_n: 800
-  nbins: 100
   ntrees: 20
-  top_k: 10
-  alpha: 0.08
+  top_k: 5
+  alpha: 0.1
   drop_factor: 0.9
+  explore_min: 0.1
   a_min: 0.008
   a_max: 0.08
-  b_null: 0.5
-  explore_min: 0.5
+  b0: 0.5
+  target: -4.0
   random_seed: 2026
-  sampling_mode: logistic
-  logistic_kwargs:
-    n_rbf: 50
-    rbf_relative: 1.5
-    retrain_after: 5
-    n_boot: 6
-    p_logistic: 0.5
-    p_reverse: 0.05
-    grid: 2001
-    global_mix: 0.5
-    global_window: 100
-filter:
+
+logistic:
+  n_rbf: 50
+  rbf_width: 1.0
+  rbf_relative: 1.5
+  retrain_after: 5
+  n_boot: 6
+  p_logistic: 0.5
+  p_reverse: 0.05
+  grid: 2001
+  global_mix: 0.5
+  global_model: repo
+  global_window: 100
+  global_retrain: 5
+  unit_steps: false
+  adaptive_mix: false
+  window: 0
+
+output:
+  print_every: 100
+  verbose: false
+
+selection:
   pool_size: 50
+  energy_weight: 1.0
+  force_weight: 1.0
+
 simplex:
-  variation_percent: 15
-  strategy: force
+  variation_percent: 20
   max_evals: 5000
-split:
-  validation_fraction: 0.2
-  seed: 2026
+  energy_weight: 1000.0
+  force_weight: 100.0
