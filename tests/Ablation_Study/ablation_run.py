@@ -89,6 +89,8 @@ def plot_3d_function(func, lb, ub, resolution=100):
             # The decorator ensures this returns a tuple (x, val)
             _, Z[i, j] = func(np.array([X[i, j], Y[i, j]]))
 
+    import matplotlib.pyplot as plt
+
     fig = plt.figure(figsize=(4, 4))
     ax = fig.add_subplot(111, projection="3d")
     ax.plot_surface(X, Y, Z, cmap="viridis", edgecolor="k")
@@ -784,7 +786,7 @@ def main():
 
     if len(sys.argv) == 1: ap.print_help(); return                     # bare call: show help, never start a long run by accident
     a = ap.parse_args()
-    global PARAMS, SETUP
+    global PARAMS
     PARAMS = CFG["ablation"]["selected_hyperparameters"]
     if a.list:
         print("hyper-parameters:", "ablation_settings.yaml", "| setup tag:", SETUP)

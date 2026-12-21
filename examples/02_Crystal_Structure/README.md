@@ -33,5 +33,5 @@ python Crystal_search.py
 
 The  directory contains a demonstration example of **bulk silicon (Si)** structure optimization using **10% bounds** from the article.
 
-#### Results for other applications of structure prediction demonstrated in this article can also be downloaded from the Zenodo repository [link].
+#### Results for other applications of structure prediction demonstrated in this article can also be downloaded from the [Zenodo repository](https://doi.org/10.5281/zenodo.25468269).
 

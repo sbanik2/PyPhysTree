@@ -51,4 +51,4 @@ python parity_all.py
 | Validation | 598 | 48.84 | 63.68 | 196.67 | 282.24 |
 | Test | 597 | 48.11 | 64.52 | 197.52 | 263.25 |
 
-These are the errors of `final_params.txt`. `parity_all.py` uses `Helvetica.ttf` from this directory for the figure font.
+These are the errors of `final_params.txt`. `parity_all.py` uses `Helvetica.ttf` from this directory for the figure font if it is present (it is not distributed with the repository) and the Matplotlib default font otherwise.

@@ -1,18 +1,43 @@
-# PyPhysTree: Physics-Informed Tree Search for High-Dimensional Computational Design
+<a name="readme-top"></a>
 
-**PyPhysTree** is a Python framework for continuous, high-dimensional black-box optimization. It adapts **Monte Carlo Tree Search (MCTS)**, traditionally used in discrete decision problems, to continuous scientific and engineering design spaces.
+[![CI][ci-shield]][ci-url]
+[![arXiv][arxiv-shield]][arxiv-url]
+[![DOI][doi-shield]][doi-url]
+![Python][python-shield]
+[![License][license-shield]][license-url]
+![Commit][commit-shield]
+![Size][size-shield]
 
-It is designed for problems where gradients are unavailable, each evaluation is expensive (e.g., DFT, MD, FEM or an experimental surrogate), and the objective landscape is rugged or multimodal.
+# PyPhysTree
 
----
+<p align="justify"><b>Physics-Informed Tree Search for High-Dimensional Computational Design.</b> PyPhysTree adapts Monte Carlo Tree Search (MCTS), traditionally used for discrete decisions, to continuous, high-dimensional black-box optimization in science and engineering: problems where gradients are unavailable, each evaluation is expensive (DFT, MD, FEM or an experimental surrogate), and the objective landscape is rugged or multimodal.</p>
 
-## Key ideas
+## Table of Contents
+- [Introduction](#introduction)
+- [How it works](#how-it-works)
+- [Installation](#installation)
+- [Quick start](#quick-start)
+- [Applications](#applications)
+- [Repository structure](#repository-structure)
+- [Reproducing the paper](#reproducing-the-paper)
+- [Citation](#citation)
+- [License](#license)
 
-This repository implements the method described in *"Physics-Informed Tree Search for High-Dimensional Computational Design"*:
+## Introduction
+
+This repository implements the method described in *"Physics-Informed Tree Search for High-Dimensional Computational Design"* ([arXiv:2601.06444](https://arxiv.org/abs/2601.06444)). Three ideas make tree search work in continuous spaces:
 
 1. **Continuous action space**: hypersphere sampling around tree nodes, with Latin hypercube sampling for root initialization.
 2. **Directional learning**: an optional logistic-surrogate sampler that learns promising step directions and step lengths from node-local and tree-wide rollout histories (`sampling_mode="logistic"`).
 3. **Hierarchical search**: a population of global trees with depth-dependent window scaling, followed by repeated local refinement batches with an adaptive search window.
+
+<p align="center"><img src="docs/figures/overview.png" alt="Continuous MCTS: tree stages, discrete-to-continuous actions, depth-dependent window scaling and hierarchical global/local tree batches" width="780"></p>
+
+<p align="center"><sub>(a) MCTS stages, (b) from discrete to continuous actions, (c) depth-dependent window scaling within a tree, (d) global and local tree batches on a continuous landscape.</sub></p>
+
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
+
+## How it works
 
 Two sampling modes are available:
 
@@ -54,7 +79,7 @@ PAPER_LOGISTIC = {
 }
 ```
 
----
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
 
 ## Installation
 
@@ -87,7 +112,7 @@ python -c "import lammps; print('LAMMPS OK')"   # only needed for example 02
 
 > **Note on reproducibility:** a run is reproducible when both `random.seed(s)` and `np.random.seed(s)` are set before calling the optimizer, as all example scripts do. `pyDOE` is pinned to `0.3.8` because in newer releases (`>=0.9`) `lhs()` uses its own unseeded random generator, so the Latin-hypercube root points are no longer fixed by `np.random.seed`.
 
----
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
 
 ## Quick start
 
@@ -130,7 +155,47 @@ print(f"Best score: {min_score}")
 
 See `lgtree/lgtree.py` for the full list of settings (window scaling `a_min`, `a_max`, `b0`; local-window update `alpha`, `aggressive_drop_factor`; exploration constant) and `lgtree/utils.py` for the sampler. With `sampling_mode="hypersphere"`, `logistic_kwargs` is ignored.
 
----
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
+
+## Applications
+
+### High-dimensional benchmarks
+23 analytical functions (F1–F23) against WOA, PSO, CMA-ES, DE, (1+1)-ES, Powell, random search and CMA+Powell, with 30 runs and 20,000 evaluations per method. MCTS-L has the best average rank (1.96) and the most first-place finishes (10). [`examples/01_High_Dim_Benchmarks`](./examples/01_High_Dim_Benchmarks)
+
+<p align="center"><img src="docs/figures/benchmark.png" alt="Benchmark convergence, radial comparison of optimizers and average ranks" width="760"></p>
+
+
+### Crystal structure search
+Structure search from nanoclusters to bulk crystals, here the bulk Si demonstration with LAMMPS. The full workflow is part of the [CASTING](https://github.com/sbanik2/CASTING) framework. [`examples/02_Crystal_Structure`](./examples/02_Crystal_Structure)
+
+<p align="center"><img src="examples/02_Crystal_Structure/convergence_plot.png" alt="Energy convergence for the bulk Si structure search" width="520"></p>
+
+
+### Interatomic potential fitting
+A 13-parameter Tersoff potential for Al nanoclusters fitted to DFT energies and forces, with separate training, validation and test sets. [`examples/03_Potential_Fitting`](./examples/03_Potential_Fitting)
+
+<p align="center"><img src="examples/03_Potential_Fitting/parity_all.png" alt="Energy and force parity plots for the training, validation and test sets" width="760"></p>
+
+
+### Constrained engineering design
+Welded beam and pressure vessel, 30 runs each with one fixed tree setting. [`examples/04_Continuum_Design`](./examples/04_Continuum_Design)
+
+<p align="center">
+  <img src="examples/04_Continuum_Design/Welded_joint/best_so_far_filtered.png" alt="Welded beam best-so-far cost over 30 runs" width="48%">
+  <img src="examples/04_Continuum_Design/Pressure_vessel/algorithm_optimum_cost_barh.png" alt="Pressure vessel cost compared with literature optimizers" width="48%">
+</p>
+
+
+### Design with an experimental surrogate
+Energy-absorbing cylindrical shells: a surrogate trained on experimental measurements (Snapp et al., *Nat. Commun.* 2024) with the top 5% of geometries withheld, and retrospective rediscovery of those geometries. [`examples/05_Experimental_surrogate`](./examples/05_Experimental_surrogate)
+
+<p align="center">
+  <img src="examples/05_Experimental_surrogate/styled_contour_outputs/05_Experimental_surrogate_predicted_vs_actual_contours_styled.png" alt="Predicted and measured efficiency landscapes" width="60%">
+  <img src="examples/05_Experimental_surrogate/rediscovery_convergence.png" alt="Fraction of runs that rediscover withheld top-5% geometries" width="60%">
+</p>
+
+
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
 
 ## Repository structure
 
@@ -153,7 +218,7 @@ PyPhysTree/
 └── setup.py
 ```
 
----
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
 
 ## Reproducing the paper
 
@@ -177,7 +242,7 @@ Run-level result files too large for GitHub (e.g., full evaluation trajectories)
 
 Download and unzip the archive in the repository root to restore the original paths under `examples/`. These files are only needed to re-run the analysis notebooks without repeating the optimization.
 
----
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
 
 ## Citation
 
@@ -192,6 +257,23 @@ If you use **PyPhysTree** in your research, please cite:
 }
 ```
 
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
+
 ## License
 
-See [LICENSE](./LICENSE).
+Distributed under the MIT License. See [LICENSE](./LICENSE).
+
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
+
+<!-- badges -->
+[ci-shield]: https://github.com/sbanik2/PyPhysTree/actions/workflows/python-package-conda.yml/badge.svg
+[ci-url]: https://github.com/sbanik2/PyPhysTree/actions/workflows/python-package-conda.yml
+[arxiv-shield]: https://img.shields.io/badge/arXiv-2601.06444-b31b1b.svg
+[arxiv-url]: https://arxiv.org/abs/2601.06444
+[doi-shield]: https://img.shields.io/badge/DOI-10.5281%2Fzenodo.25468269-blue
+[doi-url]: https://doi.org/10.5281/zenodo.25468269
+[python-shield]: https://img.shields.io/badge/python-3.10--3.12-blue
+[license-shield]: https://img.shields.io/github/license/sbanik2/PyPhysTree
+[license-url]: ./LICENSE
+[commit-shield]: https://img.shields.io/github/last-commit/sbanik2/PyPhysTree
+[size-shield]: https://img.shields.io/github/repo-size/sbanik2/PyPhysTree

@@ -10,8 +10,9 @@ from fit import CFG, _batch, load
 FONT = "Helvetica.ttf"
 if not os.path.exists(FONT):
     FONT = "Other_Potentials_performance_check/Helvetica.ttf"
-font_manager.fontManager.addfont(FONT)
-mpl.rcParams["font.family"] = font_manager.FontProperties(fname=FONT).get_name()
+if os.path.exists(FONT):
+    font_manager.fontManager.addfont(FONT)
+    mpl.rcParams["font.family"] = font_manager.FontProperties(fname=FONT).get_name()
 mpl.rcParams["font.size"] = 16
 plt.rc("axes", unicode_minus=False)
 
