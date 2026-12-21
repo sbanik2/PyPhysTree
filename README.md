@@ -1,8 +1,6 @@
 <a name="readme-top"></a>
 
-[![CI][ci-shield]][ci-url]
 [![arXiv][arxiv-shield]][arxiv-url]
-[![DOI][doi-shield]][doi-url]
 ![Python][python-shield]
 [![License][license-shield]][license-url]
 ![Commit][commit-shield]
@@ -162,38 +160,17 @@ See `lgtree/lgtree.py` for the full list of settings (window scaling `a_min`, `a
 ### High-dimensional benchmarks
 23 analytical functions (F1–F23) against WOA, PSO, CMA-ES, DE, (1+1)-ES, Powell, random search and CMA+Powell, with 30 runs and 20,000 evaluations per method. MCTS-L has the best average rank (1.96) and the most first-place finishes (10). [`examples/01_High_Dim_Benchmarks`](./examples/01_High_Dim_Benchmarks)
 
-<p align="center"><img src="docs/figures/benchmark.png" alt="Benchmark convergence, radial comparison of optimizers and average ranks" width="760"></p>
-
-
 ### Crystal structure search
 Structure search from nanoclusters to bulk crystals, here the bulk Si demonstration with LAMMPS. The full workflow is part of the [CASTING](https://github.com/sbanik2/CASTING) framework. [`examples/02_Crystal_Structure`](./examples/02_Crystal_Structure)
-
-<p align="center"><img src="examples/02_Crystal_Structure/convergence_plot.png" alt="Energy convergence for the bulk Si structure search" width="520"></p>
-
 
 ### Interatomic potential fitting
 A 13-parameter Tersoff potential for Al nanoclusters fitted to DFT energies and forces, with separate training, validation and test sets. [`examples/03_Potential_Fitting`](./examples/03_Potential_Fitting)
 
-<p align="center"><img src="examples/03_Potential_Fitting/parity_all.png" alt="Energy and force parity plots for the training, validation and test sets" width="760"></p>
-
-
 ### Constrained engineering design
 Welded beam and pressure vessel, 30 runs each with one fixed tree setting. [`examples/04_Continuum_Design`](./examples/04_Continuum_Design)
 
-<p align="center">
-  <img src="examples/04_Continuum_Design/Welded_joint/best_so_far_filtered.png" alt="Welded beam best-so-far cost over 30 runs" width="48%">
-  <img src="examples/04_Continuum_Design/Pressure_vessel/algorithm_optimum_cost_barh.png" alt="Pressure vessel cost compared with literature optimizers" width="48%">
-</p>
-
-
 ### Design with an experimental surrogate
 Energy-absorbing cylindrical shells: a surrogate trained on experimental measurements (Snapp et al., *Nat. Commun.* 2024) with the top 5% of geometries withheld, and retrospective rediscovery of those geometries. [`examples/05_Experimental_surrogate`](./examples/05_Experimental_surrogate)
-
-<p align="center">
-  <img src="examples/05_Experimental_surrogate/styled_contour_outputs/05_Experimental_surrogate_predicted_vs_actual_contours_styled.png" alt="Predicted and measured efficiency landscapes" width="60%">
-  <img src="examples/05_Experimental_surrogate/rediscovery_convergence.png" alt="Fraction of runs that rediscover withheld top-5% geometries" width="60%">
-</p>
-
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
@@ -266,12 +243,8 @@ Distributed under the MIT License. See [LICENSE](./LICENSE).
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
 <!-- badges -->
-[ci-shield]: https://github.com/sbanik2/PyPhysTree/actions/workflows/python-package-conda.yml/badge.svg
-[ci-url]: https://github.com/sbanik2/PyPhysTree/actions/workflows/python-package-conda.yml
 [arxiv-shield]: https://img.shields.io/badge/arXiv-2601.06444-b31b1b.svg
 [arxiv-url]: https://arxiv.org/abs/2601.06444
-[doi-shield]: https://img.shields.io/badge/DOI-10.5281%2Fzenodo.25468269-blue
-[doi-url]: https://doi.org/10.5281/zenodo.25468269
 [python-shield]: https://img.shields.io/badge/python-3.10--3.12-blue
 [license-shield]: https://img.shields.io/github/license/sbanik2/PyPhysTree
 [license-url]: ./LICENSE
